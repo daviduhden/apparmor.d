@@ -7,7 +7,7 @@ documentation lives in `README.md`; task-specific procedures live in
 ## What this repository is
 
 A small collection of AppArmor profiles for network daemons and helpers, one
-shared abstraction, a shared Perl agent knowledge validator, its contract tests, and a GitHub Actions PR gate.
+shared abstraction, a shared Perl agent knowledge validator, its contract tests, and a manual GitHub Actions validation workflow.
 
 ## Architecture
 
@@ -98,8 +98,8 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
 | Agent/skill synchronization | `perl scripts/validate-agent-knowledge.pl --scope worktree` or `--scope range --base <base-ref> --head <head-ref>` | Shared contract 1.0.0; checks substantive updates, instruction structure, references, and configured extensions. |
 
 There is no application build step or AppArmor policy unit-test suite. Run the
-shared validator tests with `prove tests/agent_knowledge_validator/test_validator.pl`; GitHub Actions runs them and the range
-gate on pull requests. Do not describe the knowledge validator as a policy
+shared validator tests with `prove tests/agent_knowledge_validator/test_validator.pl`; GitHub Actions runs them and the worktree
+validation on manual dispatch. Do not describe the knowledge validator as a policy
 syntax check.
 
 ## Validation levels
@@ -225,8 +225,8 @@ repeat only if that review or its validation finds an error.
    sufficient unless it finds an error.
 5. Run `perl scripts/validate-agent-knowledge.pl --scope worktree` and
    `prove tests/agent_knowledge_validator/test_validator.pl`.
-   For committed comparisons, pass both `--base` and `--head`; the PR workflow
-   runs the same contract with the PR revisions. Review warnings for semantic
+   For committed comparisons, pass both `--base` and `--head` locally; the
+   manual workflow validates the checked-out worktree. Review warnings for semantic
    relevance because automation cannot establish it.
 6. Report which agents and skills were reviewed, which instruction files
    changed, what reusable knowledge was added or corrected, commands actually
@@ -257,7 +257,7 @@ for its contract tests. The validator requires Perl 5.14+ (JSON::PP core) and Gi
 core Perl modules, and publishes contract version `1.0.0`. All
 adopting repositories share the same CLI, AK001-AK006 identifiers, output
 schema, and exit codes (`0` pass, `1` policy failure, `2` execution/configuration
-error). For a pull request, pass both revisions with
+error). To compare committed revisions locally, pass both with
 `--scope range --base BASE_REF --head HEAD_REF`; compare from their merge base.
 
 Read [Agent Knowledge Validation Contract](docs/agent-knowledge-validation.md)
@@ -267,8 +267,9 @@ review; their warnings do not prove or disprove semantic correctness. Keep the
 canonical script and black-box Perl suite byte-identical across adopting
 repositories. Repository-specific requirements belong in the documented TOML
 configuration or a stable `AKX...` extension, never in a private fork of the
-shared rules. The GitHub PR workflow runs the same tests and range command;
-it does not edit files or require secrets.
+shared rules. All workflows are manual-only: start them from the Actions
+tab or with `gh workflow run`; the agent workflow runs the same tests and
+worktree validation and does not edit files or require secrets.
 
 ### Mandatory Definition of Done
 

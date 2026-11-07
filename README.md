@@ -12,8 +12,8 @@ Main contents
 - `Makefile`: installs profiles, abstractions and helper scripts
 - `AGENTS.md` and `.agents/skills/`: agent instructions and task procedures
 - `scripts/validate-agent-knowledge.pl`: shared Perl 5.14+ (JSON::PP core) core-module
-  validator for agent and skill maintenance; contract tests and a PR gate run
-  in GitHub Actions
+  validator for agent and skill maintenance; contract tests and a manual
+  validation workflow run in GitHub Actions
 
 ## Policy and tool architecture
 
@@ -188,7 +188,7 @@ Notes
   parser is not installed, and stops at the first missing or rejected profile.
 - `make test` is a placeholder that prints `No automated tests defined`; it is
   not an AppArmor policy test suite. The agent validator has contract tests and
-  a GitHub Actions PR gate. `make check` is the policy syntax gate.
+  a manual GitHub Actions validation workflow. `make check` is the policy syntax gate.
 - To run the repository knowledge check locally, use
   `perl scripts/validate-agent-knowledge.pl --scope worktree`. For a
   committed range, provide both `--base` and `--head`. The shared contract
