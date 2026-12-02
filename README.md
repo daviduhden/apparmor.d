@@ -2,10 +2,10 @@
 
 Collection of AppArmor profiles and abstractions for common daemons
 (Tor, i2pd, Monero `monerod`, Monero Light Wallet Server `monero-lws-daemon`,
-Radicale, OpenDKIM, Fail2Ban, xd-torrent), plus utilities to manage them.
+Radicale, OpenDKIM, Fail2Ban, xd-torrent, SimpleXMQ SMP and XFTP), plus utilities to manage them.
 
 Main contents
-- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`
+- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`
 - Abstractions: `abstractions/tor`
 - Helper scripts: `scripts/enforce-complain-toggle.pl`, `scripts/merge-dupe-rules.pl`, `scripts/collect-apparmor-denials.pl`
 - systemd units: `systemd/collect-apparmor-denials.service` and `.timer`
@@ -19,8 +19,8 @@ Main contents
 
 Each root `usr.*` file is an independently loaded profile source; its filename
 follows the installed executable path, while its `profile` declaration names
-the confined application. The eight shipped profiles are Tor, i2pd, monerod,
-monero-lws-daemon, Radicale, OpenDKIM, Fail2Ban, and xd-torrent. Each includes
+the confined application. The ten shipped profiles are Tor, i2pd, monerod,
+monero-lws-daemon, Radicale, OpenDKIM, Fail2Ban, xd-torrent, smp-server, and xftp-server. Each includes
 host-provided abstractions and an optional `local/<source-filename>` site
 override. Those optional overrides are installation state and are not shipped
 in this repository.

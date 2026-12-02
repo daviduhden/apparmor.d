@@ -16,6 +16,10 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
   `/usr/sbin`. The file name is not the profile name; the profile declaration
   uses the binary basename (for example `usr.bin.radicale` contains
   `profile radicale ...`).
+- SimpleXMQ uses separate `usr.local.bin.smp-server` and
+  `usr.local.bin.xftp-server` profiles. The Debian updater initializes each
+  service in a disposable sibling of its configuration directory before
+  publishing the configuration by rename. Keep the published tree read-only.
 - **Attachment** is an AppArmor path glob inside the profile declaration. A
   profile only applies when the executed path matches that glob.
 - **`abstractions/tor`** holds shared Tor rules (includes, network, devices,

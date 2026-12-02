@@ -26,6 +26,9 @@ Do not use it to install, load, or switch profile modes. Use
    socket, and PID paths. Use repository files and upstream/service
    documentation. If a fact cannot be established, write it down as an open
    question; do not guess a path or port.
+   For SimpleXMQ, review both updater invocations (staged `init` and systemd
+   `start`). Keep staged writes scoped to the service-owned config and log
+   subtrees and grant the XFTP file store only to xftp-server.
 2. **Choose the file name from the install path.** `/usr/bin/foo` becomes
    `usr.bin.foo`; `/usr/sbin/foo` becomes `usr.sbin.foo`. Keep the profile name
    equal to the binary basename. This repository already has a
