@@ -1,0 +1,34 @@
+# SimpleXMQ XFTP server profile
+# Purpose: confine the Debian updater's staged initialization and service.
+#
+# See the LICENSE file at the top of the project tree for copyright
+# and license details.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile xftp-server /usr/local/bin/xftp-server flags=(attach_disconnected, enforce, mediate_deleted) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet6 stream,
+  capability net_bind_service,
+
+  # The vendor initializer invokes OpenSSL through the Debian shell.
+  /usr/bin/dash rix,
+  /usr/bin/openssl rix,
+  /tmp/update-simplex-servers.????????/init.log w,
+  owner /etc/opt/simplex-xftp.init.????????/work/{config,log}/ rw,
+  owner /etc/opt/simplex-xftp.init.????????/work/{config,log}/** rw,
+
+  /etc/opt/simplex-xftp/ r,
+  /etc/opt/simplex-xftp/** r,
+  owner /var/opt/simplex-xftp/ r,
+  owner /var/opt/simplex-xftp/** rwk,
+  owner /srv/xftp/ r,
+  owner /srv/xftp/** rw,
+
+  include if exists <local/usr.local.bin.xftp-server>
+}

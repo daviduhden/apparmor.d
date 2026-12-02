@@ -1,0 +1,31 @@
+# SimpleXMQ SMP server profile
+# Purpose: confine the Debian updater's staged initialization and service.
+#
+# See the LICENSE file at the top of the project tree for copyright
+# and license details.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile smp-server /usr/local/bin/smp-server flags=(attach_disconnected, enforce, mediate_deleted) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet6 stream,
+
+  # The vendor initializer invokes OpenSSL through the Debian shell.
+  /usr/bin/dash rix,
+  /usr/bin/openssl rix,
+  /tmp/update-simplex-servers.????????/init.log w,
+  owner /etc/opt/simplex.init.????????/work/{config,log}/ rw,
+  owner /etc/opt/simplex.init.????????/work/{config,log}/** rw,
+
+  /etc/opt/simplex/ r,
+  /etc/opt/simplex/** r,
+  owner /var/opt/simplex/ r,
+  owner /var/opt/simplex/** rwk,
+
+  include if exists <local/usr.local.bin.smp-server>
+}
