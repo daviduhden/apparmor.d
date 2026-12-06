@@ -20,6 +20,10 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
   `usr.local.bin.xftp-server` profiles. The Debian updater initializes each
   service in a disposable sibling of its configuration directory before
   publishing the configuration by rename. Keep the published tree read-only.
+- SimpleX Chat relay policy attaches to the dedicated
+  `/usr/local/bin/simplex-chat-relay` binary and covers SQLite locks,
+  temporary files and optional preview output. Keep the profile in the
+  Makefile manifest and match the Debian updater paths.
 - **Attachment** is an AppArmor path glob inside the profile declaration. A
   profile only applies when the executed path matches that glob.
 - **`abstractions/tor`** holds shared Tor rules (includes, network, devices,

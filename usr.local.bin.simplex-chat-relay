@@ -1,0 +1,27 @@
+# SimpleX Chat relay profile
+# Purpose: confine the dedicated headless CLI and its SQLite state.
+#
+# See the LICENSE file at the top of the project tree for copyright
+# and license details.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile simplex-chat-relay /usr/local/bin/simplex-chat-relay flags=(attach_disconnected, enforce, mediate_deleted) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet6 stream,
+
+  owner /var/opt/simplex-relay/ rw,
+  owner /var/opt/simplex-relay/** rwk,
+
+  # Optional web previews and generated Caddy CORS rules.
+  /var/www/relay-web-channels/ r,
+  owner /var/www/relay-web-channels/ rw,
+  owner /var/www/relay-web-channels/** rw,
+
+  include if exists <local/usr.local.bin.simplex-chat-relay>
+}

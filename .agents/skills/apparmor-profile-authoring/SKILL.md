@@ -29,6 +29,8 @@ Do not use it to install, load, or switch profile modes. Use
    For SimpleXMQ, review both updater invocations (staged `init` and systemd
    `start`). Keep staged writes scoped to the service-owned config and log
    subtrees and grant the XFTP file store only to xftp-server.
+   For a SimpleX Chat relay, match the dedicated CLI path and cover SQLite
+   sidecars and locks plus optional Caddy preview output.
 2. **Choose the file name from the install path.** `/usr/bin/foo` becomes
    `usr.bin.foo`; `/usr/sbin/foo` becomes `usr.sbin.foo`. Keep the profile name
    equal to the binary basename. This repository already has a

@@ -2,10 +2,11 @@
 
 Collection of AppArmor profiles and abstractions for common daemons
 (Tor, i2pd, Monero `monerod`, Monero Light Wallet Server `monero-lws-daemon`,
-Radicale, OpenDKIM, Fail2Ban, xd-torrent, SimpleXMQ SMP and XFTP), plus utilities to manage them.
+Radicale, OpenDKIM, Fail2Ban, xd-torrent, SimpleXMQ SMP and XFTP, SimpleX Chat
+relays), plus utilities to manage them.
 
 Main contents
-- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`
+- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`, `usr.local.bin.simplex-chat-relay`
 - Abstractions: `abstractions/tor`
 - Helper scripts: `scripts/enforce-complain-toggle.pl`, `scripts/merge-dupe-rules.pl`, `scripts/collect-apparmor-denials.pl`
 - systemd units: `systemd/collect-apparmor-denials.service` and `.timer`
@@ -19,8 +20,7 @@ Main contents
 
 Each root `usr.*` file is an independently loaded profile source; its filename
 follows the installed executable path, while its `profile` declaration names
-the confined application. The ten shipped profiles are Tor, i2pd, monerod,
-monero-lws-daemon, Radicale, OpenDKIM, Fail2Ban, xd-torrent, smp-server, and xftp-server. Each includes
+the confined application. Each includes
 host-provided abstractions and an optional `local/<source-filename>` site
 override. Those optional overrides are installation state and are not shipped
 in this repository.
@@ -34,13 +34,19 @@ abstractions, `tunables/global`, and `abi/4.0` come from the host AppArmor
 installation. There are no repository-owned tunables, aliases, ABI fragments,
 child profiles, or hats in the tracked tree.
 
-All eight declarations use enforce mode and the ABI 4.0 interface. The main
+The declarations use enforce mode and the ABI 4.0 interface. The main
 profile's attachment determines which executed path receives the policy; a
 filename alone does not cause loading. Includes are resolved by AppArmor's
 configured include path, and `include if exists <local/...>` is optional.
 The Makefile copies profiles and the Tor abstraction, while `make check`
 copies the abstraction into a temporary include tree and relies on host
 standard abstractions and tunables.
+
+The SimpleX Chat relay profile covers the Debian updater's dedicated
+`/usr/local/bin/simplex-chat-relay` copy, its SQLite state and temporary files
+under `/var/opt/simplex-relay`, and optional previews under
+`/var/www/relay-web-channels`. Use the corresponding `local/` override for
+site-specific paths.
 
 Several rule groups deserve review during maintenance: Tor's abstraction grants
 six capabilities and gives `obfsproxy` a `PUx` unconfined fallback; Tor

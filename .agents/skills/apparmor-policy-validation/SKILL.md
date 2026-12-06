@@ -96,7 +96,8 @@ What it actually does (`Makefile`):
 - requires `apparmor_parser` in `PATH` or `APPARMOR_PARSER`;
 - creates a temporary tree under `/tmp`;
 - copies only `abstractions/tor` from the repository;
-- copies the eight profiles and creates empty `local/<profile>` stubs;
+- copies the profiles listed in `PROFILES` and creates empty
+  `local/<profile>` stubs;
 - runs `apparmor_parser -Q -K --Werror -I <tmp> <profile>` for each profile.
 
 Consequences:
