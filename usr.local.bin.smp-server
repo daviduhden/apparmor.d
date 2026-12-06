@@ -14,6 +14,8 @@ profile smp-server /usr/local/bin/smp-server flags=(attach_disconnected, enforce
 
   network inet stream,
   network inet6 stream,
+  # Direct deployments can listen on HTTPS and the optional HTTP port.
+  capability net_bind_service,
 
   # The vendor initializer invokes OpenSSL through the Debian shell.
   /usr/bin/dash rix,
