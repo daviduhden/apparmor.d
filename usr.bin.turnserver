@@ -1,0 +1,32 @@
+# Coturn STUN/TURN server profile
+# Purpose: confine the Debian Coturn service used for WebRTC ICE.
+#
+# See the LICENSE file at the top of the project tree for copyright
+# and license details.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile turnserver /usr/bin/turnserver flags=(attach_disconnected, enforce, mediate_deleted) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet dgram,
+  network inet6 stream,
+  network inet6 dgram,
+  # Coturn enumerates listening and relay interfaces.
+  network netlink raw,
+  network unix dgram,
+  capability net_bind_service,
+
+  /etc/turnserver.conf r,
+  /var/lib/turn/ r,
+  /var/lib/turn/{cert,key}.pem r,
+  owner /var/lib/turn/ rw,
+  owner /var/lib/turn/turndb{,-journal,-wal,-shm} rwk,
+  /run/systemd/notify w,
+
+  include if exists <local/usr.bin.turnserver>
+}

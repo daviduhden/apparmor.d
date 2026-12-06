@@ -3,10 +3,10 @@
 Collection of AppArmor profiles and abstractions for common daemons
 (Tor, i2pd, Monero `monerod`, Monero Light Wallet Server `monero-lws-daemon`,
 Radicale, OpenDKIM, Fail2Ban, xd-torrent, SimpleXMQ SMP and XFTP, SimpleX Chat
-relays), plus utilities to manage them.
+relays, and Coturn), plus utilities to manage them.
 
 Main contents
-- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`, `usr.local.bin.simplex-chat-relay`
+- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`, `usr.local.bin.simplex-chat-relay`, `usr.bin.turnserver`
 - Abstractions: `abstractions/tor`
 - Helper scripts: `scripts/enforce-complain-toggle.pl`, `scripts/merge-dupe-rules.pl`, `scripts/collect-apparmor-denials.pl`
 - systemd units: `systemd/collect-apparmor-denials.service` and `.timer`
@@ -45,8 +45,10 @@ standard abstractions and tunables.
 The SimpleX Chat relay profile covers the Debian updater's dedicated
 `/usr/local/bin/simplex-chat-relay` copy, its SQLite state and temporary files
 under `/var/opt/simplex-relay`, and optional previews under
-`/var/www/relay-web-channels`. Use the corresponding `local/` override for
-site-specific paths.
+`/var/www/relay-web-channels`. The Coturn profile covers Debian's
+`/usr/bin/turnserver`, `/etc/turnserver.conf`, and the default SQLite database
+and recommended TLS files under `/var/lib/turn`. Use the corresponding
+`local/` override for site-specific paths.
 
 Several rule groups deserve review during maintenance: Tor's abstraction grants
 six capabilities and gives `obfsproxy` a `PUx` unconfined fallback; Tor

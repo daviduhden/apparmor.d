@@ -22,8 +22,11 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
   publishing the configuration by rename. Keep the published tree read-only.
 - SimpleX Chat relay policy attaches to the dedicated
   `/usr/local/bin/simplex-chat-relay` binary and covers SQLite locks,
-  temporary files and optional preview output. Keep the profile in the
-  Makefile manifest and match the Debian updater paths.
+  temporary files and optional preview output. Coturn attaches to Debian's
+  `/usr/bin/turnserver` and needs IPv4/IPv6 streams and datagrams,
+  systemd notification and access to its TLS files and SQLite database.
+  Keep both profiles in the Makefile manifest and match the Debian updater
+  and package paths.
 - **Attachment** is an AppArmor path glob inside the profile declaration. A
   profile only applies when the executed path matches that glob.
 - **`abstractions/tor`** holds shared Tor rules (includes, network, devices,
