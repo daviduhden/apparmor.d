@@ -6,7 +6,7 @@ Radicale, OpenDKIM, Fail2Ban, xd-torrent, SimpleXMQ SMP and XFTP, SimpleX Chat
 relays, and Coturn), plus utilities to manage them.
 
 Main contents
-- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`, `usr.local.bin.simplex-chat-relay`, `usr.bin.turnserver`
+- Profiles: `usr.sbin.tor`, `usr.bin.i2pd`, `usr.bin.monerod`, `usr.bin.monero-lws-daemon`, `usr.bin.radicale`, `usr.sbin.opendkim`, `usr.bin.xd-torrent`, `usr.bin.fail2ban-server`, `usr.local.bin.smp-server`, `usr.local.bin.xftp-server`, `usr.local.bin.simplex-chat-relay`, `usr.bin.turnserver`, `simplex-apache`
 - Abstractions: `abstractions/tor`
 - Helper scripts: `scripts/enforce-complain-toggle.pl`, `scripts/merge-dupe-rules.pl`, `scripts/collect-apparmor-denials.pl`
 - systemd units: `systemd/collect-apparmor-denials.service` and `.timer`
@@ -224,3 +224,14 @@ Contributing
 License
 - ISC. See the `LICENSE` file in this directory; preserve the copyright and
   permission notice.
+
+### Apache for SimpleX
+
+On VPS3, the Apache unit selects the named `simplex-apache` profile through
+`AppArmorProfile=simplex-apache`. The profile covers the dedicated Apache
+configuration in `/etc/simplex-web`, its TLS certificate and key, ACME
+challenges, published SMP and XFTP pages, and public relay previews. The site
+publisher and Certbot write separately under their own execution contexts.
+The named profile can coexist with Apache instances serving other sites.
+For a selective update, compile and replace the named profile individually
+to avoid unloading unrelated policy.

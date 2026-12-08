@@ -24,7 +24,7 @@ APPARMOR_FLAGS ?= -r -T -W
 APPARMOR_CHECK_FLAGS ?= -Q -K --Werror
 ABSTRACTIONS_DIR := $(APPARMOR_DIR)/abstractions
 ABSTRACTIONS := abstractions/tor
-PROFILES := usr.sbin.tor usr.bin.i2pd usr.bin.monerod usr.bin.monero-lws-daemon usr.bin.radicale usr.sbin.opendkim usr.bin.xd-torrent usr.bin.fail2ban-server usr.local.bin.smp-server usr.local.bin.xftp-server usr.local.bin.simplex-chat-relay usr.bin.turnserver
+PROFILES := usr.sbin.tor usr.bin.i2pd usr.bin.monerod usr.bin.monero-lws-daemon usr.bin.radicale usr.sbin.opendkim usr.bin.xd-torrent usr.bin.fail2ban-server usr.local.bin.smp-server usr.local.bin.xftp-server usr.local.bin.simplex-chat-relay usr.bin.turnserver simplex-apache
 INFO := ==>
 SCRIPTS := scripts/enforce-complain-toggle.pl scripts/merge-dupe-rules.pl scripts/collect-apparmor-denials.pl
 SYSTEMD_UNITS := systemd/collect-apparmor-denials.service systemd/collect-apparmor-denials.timer

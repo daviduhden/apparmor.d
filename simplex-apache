@@ -1,0 +1,33 @@
+# SimpleX Apache static site profile
+# Applied explicitly by the systemd unit via AppArmorProfile=simplex-apache.
+#
+# See the LICENSE file at the top of the project tree for copyright
+# and license details.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile simplex-apache flags=(attach_disconnected, enforce, mediate_deleted) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  capability net_bind_service,
+  signal (send, receive) peer=simplex-apache,
+  signal (receive) peer=unconfined,
+
+  /usr/sbin/apache2 mr,
+  /usr/lib/apache2/modules/mod_{mpm_event,authz_core,alias,dir,mime,headers,rewrite,reqtimeout,ssl}.so mr,
+  /etc/apache2/ r,
+  /etc/mime.types r,
+  /etc/simplex-web/{apache.conf,apache-smp-site.inc,apache-xftp-site.inc,apache-tls.inc,apache-cors.map,fullchain.pem,privkey.pem} r,
+  owner /run/simplex-apache/ rw,
+  owner /run/simplex-apache/** rwk,
+  /var/www/simplex-acme/** r,
+  /var/www/simplex-info/** r,
+  /var/www/relay-web-channels/channel/** r,
+
+  include if exists <local/simplex-apache>
+}

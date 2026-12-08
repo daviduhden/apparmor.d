@@ -18,7 +18,7 @@ profile simplex-chat-relay /usr/local/bin/simplex-chat-relay flags=(attach_disco
   owner /var/opt/simplex-relay/ rw,
   owner /var/opt/simplex-relay/** rwk,
 
-  # Optional web previews and generated Caddy CORS rules.
+  # Optional web previews and the generated preview CORS file.
   /var/www/relay-web-channels/ r,
   owner /var/www/relay-web-channels/ rw,
   owner /var/www/relay-web-channels/** rw,

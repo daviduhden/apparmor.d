@@ -27,6 +27,10 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
   systemd notification and access to its TLS files and SQLite database.
   Keep both profiles in the Makefile manifest and match the Debian updater
   and package paths.
+- `simplex-apache` is a named profile selected by the VPS3 systemd unit.
+  Keep Apache read-only on generated sites, ACME challenges, and public relay
+  previews. Scope TLS access to the dedicated Apache certificate and key and
+  keep the profile in the Makefile manifest.
 - **Attachment** is an AppArmor path glob inside the profile declaration. A
   profile only applies when the executed path matches that glob.
 - **`abstractions/tor`** holds shared Tor rules (includes, network, devices,
