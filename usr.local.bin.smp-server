@@ -17,6 +17,9 @@ profile smp-server /usr/local/bin/smp-server flags=(attach_disconnected, enforce
   # Direct deployments can listen on HTTPS and the optional HTTP port.
   capability net_bind_service,
 
+  # The runtime enumerates NUMA nodes at startup.
+  /sys/devices/system/node/ r,
+
   # The vendor initializer invokes OpenSSL through the Debian shell.
   /usr/bin/dash rix,
   /usr/bin/openssl rix,
