@@ -50,7 +50,7 @@ without explicit authorization.
    - Diversion failures abort the install instead of continuing and
      overwriting the distro file.
 3. Copies `abstractions/tor`.
-4. Copies the eight default profiles into `$(APPARMOR_DIR)`.
+4. Copies the nine default profiles into `$(APPARMOR_DIR)`.
 5. Creates an empty `$(APPARMOR_DIR)/local/<profile-file>` if missing. It does
    not overwrite an existing local override.
 6. Installs the Perl helpers as `$(BINDIR)/enforce-complain-toggle`,
@@ -61,7 +61,7 @@ without explicit authorization.
    `/usr/lib/systemd/system`, mode `0644`). This does not run daemon-reload,
    enable the timer, or start the service.
 
-Important: `install` does not syntax-check, load, or reload anything. It aborts
+A live `install` loads the enabled Apache profile. Staging with `DESTDIR` skips loading. It aborts
 if a diversion or copy fails; a missing source file is reported as "not found,
 skipping".
 

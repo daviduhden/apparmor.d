@@ -172,3 +172,8 @@ structure and detectable references but cannot establish relevance. Report the
 skills and agent instructions reviewed, updates made, checks actually run, and
 PASS/FAIL synchronization status. A failed or skipped synchronization means
 the task is incomplete.
+
+The default Apache profile is `usr.sbin.apache2`. Its parent and both hats
+include `local/usr.sbin.apache2-local-paths`. Preserve existing local edits
+to this include during installation. The separate `simplex-apache` profile
+is selected explicitly by the service unit on SimpleX hosts.

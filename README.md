@@ -149,18 +149,24 @@ Important variables
   the bare `apparmor_parser`, resolved through `PATH`).
 
 What `make install` does
+
+On a live installation the default target installs and loads `usr.sbin.apache2`
+unless disabled. A staged installation with `DESTDIR` only copies files.
+Apache reads site rules from `local/usr.sbin.apache2-local-paths`; an existing
+copy is preserved.
+
 - Creates `$(APPARMOR_DIR)`, `$(APPARMOR_DIR)/abstractions/`,
   `$(APPARMOR_DIR)/local/`, `$(BINDIR)`, and `$(SYSTEMD_UNIT_DIR)`, then copies
   `abstractions/tor`.
 - If diversion is enabled, diverts the entries in `DIVERT_FILES`
-  (`usr.bin.i2pd`, the distro-only `system_tor`, and `abstractions/tor`) with
+  (`usr.sbin.apache2`, `usr.bin.i2pd`, the distro-only `system_tor`, and `abstractions/tor`) with
   `dpkg-divert` into `$(DIVERT_DIR)` (default `/etc/apparmor.d/distrib`). This
   keeps `apt` upgrades from overwriting those files and preserves the
   originals. `system_tor` is not shipped by this repository; it is diverted
   because Debian's Tor packaging uses that file. The other profiles are copied
   without diversion, so a distro package that ships the same name can be
   overwritten.
-- Copies the eight default profiles into `$(APPARMOR_DIR)`.
+- Copies the nine default profiles into `$(APPARMOR_DIR)`.
 - Creates empty stub files in `$(APPARMOR_DIR)/local/` for each profile (if
   missing).
 - Installs `enforce-complain-toggle`, `merge-dupe-rules`, and
@@ -170,7 +176,7 @@ What `make install` does
   timer, or start either unit. After reviewing the unit, enable it separately
   with `systemctl daemon-reload` and
   `systemctl enable --now collect-apparmor-denials.timer`.
-- Does not syntax-check, load, or reload anything. It aborts if a diversion or
+- Loads the enabled Apache profile on live installations. It aborts if a diversion or
   a copy fails; a missing source file is reported as `not found, skipping`.
 
 `make uninstall` removes the repository files and the diversions (restoring
