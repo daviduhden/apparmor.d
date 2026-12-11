@@ -106,6 +106,7 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
 | Placeholder | `make test` | Prints "No automated tests defined"; it is not a test suite. |
 | Collector | `scripts/collect-apparmor-denials.pl` | Reads journal/audit records and writes reports under `/var/log/apparmor-denials`; the service runs as root and the timer is not enabled by installation. Never invoke it as a test. |
 | Install | `make install` | Writes `/etc/apparmor.d`, may run `dpkg-divert`, writes helper scripts and systemd units, creates `local/` stubs. Root normally required. It does not enable or start systemd units. |
+| Optional SimpleX deployment | `make install-simplex` | Installs only SMP, XFTP, SimpleX Chat relay, Coturn and simplex-apache with their local stubs. Keep all five in syntax checks and include installed members when loading. |
 | Load | `make load` | Depends on `install` and `unload-profiles`; loads installed files with `-r -T -W` and stops at the first failure. Root required. |
 | Uninstall | `make uninstall` | Deletes shipped policy and empty `local/<profile-file>` stubs; preserves non-empty overrides; does not unload kernel policy; can mask failures. |
 | Enforce/complain toggle | `enforce-complain-toggle.pl [--state-file PATH] [--dry-run] downgrade\|restore` | Installed as `enforce-complain-toggle`. Requires `aa-complain`/`aa-enforce` and root for real changes. |

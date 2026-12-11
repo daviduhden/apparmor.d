@@ -50,7 +50,7 @@ without explicit authorization.
    - Diversion failures abort the install instead of continuing and
      overwriting the distro file.
 3. Copies `abstractions/tor`.
-4. Copies the eight profiles into `$(APPARMOR_DIR)`.
+4. Copies the eight default profiles into `$(APPARMOR_DIR)`.
 5. Creates an empty `$(APPARMOR_DIR)/local/<profile-file>` if missing. It does
    not overwrite an existing local override.
 6. Installs the Perl helpers as `$(BINDIR)/enforce-complain-toggle`,
@@ -64,6 +64,12 @@ without explicit authorization.
 Important: `install` does not syntax-check, load, or reload anything. It aborts
 if a diversion or copy fails; a missing source file is reported as "not found,
 skipping".
+
+### `make install-simplex`
+
+Installs the five profiles in `SIMPLEX_PROFILES` and creates their missing
+local stubs. The default installation omits this group. Loading includes each
+optional profile whose installed file exists. Syntax checks cover both groups.
 
 ### `make load`
 

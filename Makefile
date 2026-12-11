@@ -24,7 +24,9 @@ APPARMOR_FLAGS ?= -r -T -W
 APPARMOR_CHECK_FLAGS ?= -Q -K --Werror
 ABSTRACTIONS_DIR := $(APPARMOR_DIR)/abstractions
 ABSTRACTIONS := abstractions/tor
-PROFILES := usr.sbin.tor usr.bin.i2pd usr.bin.monerod usr.bin.monero-lws-daemon usr.bin.radicale usr.sbin.opendkim usr.bin.xd-torrent usr.bin.fail2ban-server usr.local.bin.smp-server usr.local.bin.xftp-server usr.local.bin.simplex-chat-relay usr.bin.turnserver simplex-apache
+DEFAULT_PROFILES := usr.sbin.tor usr.bin.i2pd usr.bin.monerod usr.bin.monero-lws-daemon usr.bin.radicale usr.sbin.opendkim usr.bin.xd-torrent usr.bin.fail2ban-server
+SIMPLEX_PROFILES := usr.local.bin.smp-server usr.local.bin.xftp-server usr.local.bin.simplex-chat-relay usr.bin.turnserver simplex-apache
+PROFILES := $(DEFAULT_PROFILES) $(SIMPLEX_PROFILES)
 INFO := ==>
 SCRIPTS := scripts/enforce-complain-toggle.pl scripts/merge-dupe-rules.pl scripts/collect-apparmor-denials.pl
 SYSTEMD_UNITS := systemd/collect-apparmor-denials.service systemd/collect-apparmor-denials.timer
@@ -48,23 +50,38 @@ DIVERT_DIR_ABS := $(abspath $(DIVERT_DIR))
 DIVERT_DIR_SAFE := $(if $(APPARMOR_DIR_ABS),$(filter $(APPARMOR_DIR_ABS)/%,$(DIVERT_DIR_ABS)))
 DPKG_DIVERT ?= dpkg-divert
 
-.PHONY: all clean install install-scripts help unload-profiles uninstall load check test
+.PHONY: all clean install install-simplex install-scripts help unload-profiles uninstall load check test
 
 all: install
 
 clean:
 	@echo "$(INFO) Nothing to clean"
 
+# Copy the selected profiles and create missing site override stubs.
+define install_profiles
+@set -e; $(INSTALL) -d "$(APPARMOR_DIR)/local"; \
+for profile in $(1); do \
+  if [ ! -f "$$profile" ]; then echo "$(INFO) Warning: profile $$profile not found, skipping"; continue; fi; \
+  $(INSTALL) -m 0644 "$$profile" "$(APPARMOR_DIR)/$$profile"; \
+  stub="$(APPARMOR_DIR)/local/$$profile"; \
+  if [ ! -e "$$stub" ]; then $(INSTALL) -m 0644 /dev/null "$$stub"; fi; \
+done
+endef
+
 install:
 	@echo "$(INFO) Creating target directories: $(APPARMOR_DIR) $(ABSTRACTIONS_DIR) $(BINDIR)" && $(INSTALL) -d $(APPARMOR_DIR) $(ABSTRACTIONS_DIR) $(BINDIR) $(SYSTEMD_UNIT_DIR) $(APPARMOR_DIR)/local && if [ "$(DIVERT)" = "yes" ] && command -v $(DPKG_DIVERT) >/dev/null 2>&1; then for f in $(DIVERT_FILES); do src=$(APPARMOR_DIR)/$$f; dst=$(DIVERT_DIR)/$$f; $(INSTALL) -d $$(dirname $$dst); if [ -n "$$($(DPKG_DIVERT) --listpackage $$src 2>/dev/null)" ]; then echo "$(INFO) Diversion already present: $$src"; elif [ -e "$$src" ]; then echo "$(INFO) Diverting distro file $$src -> $$dst"; $(DPKG_DIVERT) --local --divert $$dst --rename $$src || { echo "$(INFO) Error: could not divert $$src"; exit 1; }; else echo "$(INFO) Recording diversion for absent $$src -> $$dst"; $(DPKG_DIVERT) --local --divert $$dst --no-rename $$src || { echo "$(INFO) Error: could not divert $$src"; exit 1; }; fi; done; else echo "$(INFO) dpkg-divert disabled or unavailable; distro profiles not diverted"; fi
-	@for f in $(ABSTRACTIONS); do dest=$(ABSTRACTIONS_DIR)/$${f#abstractions/}; [ -f $$f ] && { echo "$(INFO) Installing abstraction $$f -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0644 $$f $$dest || exit 1; } || echo "$(INFO) Warning: abstraction $$f not found, skipping"; done && for f in $(PROFILES); do dest=$(APPARMOR_DIR)/$$f; [ -f $$f ] && { echo "$(INFO) Installing profile $$f -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0644 $$f $$dest || exit 1; } || echo "$(INFO) Warning: profile $$f not found, skipping"; done
-	@for f in $(PROFILES); do stub=$(APPARMOR_DIR)/local/$$f; [ -f $$stub ] || { echo "$(INFO) Creating stub local/$$f"; $(INSTALL) -d $$(dirname $$stub); $(INSTALL) -m 0644 /dev/null $$stub || exit 1; }; done && for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && for u in $(SYSTEMD_UNITS); do if [ -f $$u ]; then dest=$(SYSTEMD_UNIT_DIR)/$${u##*/}; echo "$(INFO) Installing systemd unit $$u -> $$dest"; $(INSTALL) -m 0644 $$u $$dest || exit 1; else echo "$(INFO) Warning: unit $$u not found, skipping"; fi; done && echo "$(INFO) Install complete"
+	@for f in $(ABSTRACTIONS); do dest=$(ABSTRACTIONS_DIR)/$${f#abstractions/}; [ -f $$f ] && { echo "$(INFO) Installing abstraction $$f -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0644 $$f $$dest || exit 1; } || echo "$(INFO) Warning: abstraction $$f not found, skipping"; done
+	$(call install_profiles,$(DEFAULT_PROFILES))
+	@for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && for u in $(SYSTEMD_UNITS); do if [ -f $$u ]; then dest=$(SYSTEMD_UNIT_DIR)/$${u##*/}; echo "$(INFO) Installing systemd unit $$u -> $$dest"; $(INSTALL) -m 0644 $$u $$dest || exit 1; else echo "$(INFO) Warning: unit $$u not found, skipping"; fi; done && echo "$(INFO) Install complete"
+
+install-simplex:
+	$(call install_profiles,$(SIMPLEX_PROFILES))
 
 install-scripts:
 	@$(INSTALL) -d $(BINDIR) && for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && echo "$(INFO) Scripts installed"
 
 help:
-	@printf "$(INFO) Usage: make [target] [VARIABLE=value]\n\nTargets:\n  all                Install abstractions, profiles and helper scripts\n  install            Install abstractions, profiles and helper scripts\n  install-scripts    Install helper scripts only\n  load               Install and load profiles using $(APPARMOR_PARSER)\n  check              Syntax-check profiles (warnings treated as errors)\n  unload-profiles    Unload installed profiles by file\n  uninstall          Remove installed profiles, empty stubs, scripts and systemd units\n  clean              No-op clean target\n  test               Placeholder for tests\n  help               Show this help\n\nVariables:\n  PREFIX             Install prefix (default: $(PREFIX))\n  DESTDIR            Destination directory (default empty)\n  APPARMOR_PARSER    Path to apparmor_parser (default: $(APPARMOR_PARSER))\n  APPARMOR_FLAGS     Flags for loading profiles (default: '$(APPARMOR_FLAGS)')\n  APPARMOR_CHECK_FLAGS Flags for checking profiles (default: '$(APPARMOR_CHECK_FLAGS)')\n  BINDIR             Directory for helper scripts (default: $(BINDIR))\n  SYSTEMD_UNIT_DIR   Directory for systemd units (default: $(SYSTEMD_UNIT_DIR))\n  DIVERT             Redirect distro profiles with dpkg-divert (default: $(DIVERT))\n  DIVERT_DIR         Directory holding diverted distro files (default: $(DIVERT_DIR))\n"
+	@printf "$(INFO) Usage: make [target] [VARIABLE=value]\n\nTargets:\n  all                Install abstractions, profiles and helper scripts\n  install            Install abstractions, profiles and helper scripts\n  install-simplex    Install the five SimpleX deployment profiles and local stubs\n  install-scripts    Install helper scripts only\n  load               Install and load profiles using $(APPARMOR_PARSER)\n  check              Syntax-check profiles (warnings treated as errors)\n  unload-profiles    Unload installed profiles by file\n  uninstall          Remove installed profiles, empty stubs, scripts and systemd units\n  clean              No-op clean target\n  test               Placeholder for tests\n  help               Show this help\n\nVariables:\n  PREFIX             Install prefix (default: $(PREFIX))\n  DESTDIR            Destination directory (default empty)\n  APPARMOR_PARSER    Path to apparmor_parser (default: $(APPARMOR_PARSER))\n  APPARMOR_FLAGS     Flags for loading profiles (default: '$(APPARMOR_FLAGS)')\n  APPARMOR_CHECK_FLAGS Flags for checking profiles (default: '$(APPARMOR_CHECK_FLAGS)')\n  BINDIR             Directory for helper scripts (default: $(BINDIR))\n  SYSTEMD_UNIT_DIR   Directory for systemd units (default: $(SYSTEMD_UNIT_DIR))\n  DIVERT             Redirect distro profiles with dpkg-divert (default: $(DIVERT))\n  DIVERT_DIR         Directory holding diverted distro files (default: $(DIVERT_DIR))\n"
 
 unload-profiles:
 	@command -v $(APPARMOR_PARSER) >/dev/null || { echo "$(INFO) apparmor_parser not found"; exit 1; }; for f in $(PROFILES); do src=$(APPARMOR_DIR)/$$f; if [ -f $$src ]; then echo "$(INFO) Unloading $$src"; $(APPARMOR_PARSER) -R $$src >/dev/null 2>&1 || echo "$(INFO) Warning: could not unload $$src"; else echo "$(INFO) Skipping missing profile $$src"; fi; done
@@ -75,7 +92,7 @@ uninstall:
 	@rmdir --ignore-fail-on-non-empty $(APPARMOR_DIR)/local $(ABSTRACTIONS_DIR) 2>/dev/null || true; echo "$(INFO) Uninstall complete"
 
 load: install unload-profiles
-	@command -v $(APPARMOR_PARSER) >/dev/null || { echo "$(INFO) apparmor_parser not found"; exit 1; }; for f in $(PROFILES); do src=$(APPARMOR_DIR)/$$f; if [ -f $$src ]; then echo "$(INFO) Loading $$src"; $(APPARMOR_PARSER) $(APPARMOR_FLAGS) $$src || exit 1; else echo "$(INFO) Missing profile $$src"; exit 1; fi; done
+	@command -v $(APPARMOR_PARSER) >/dev/null || { echo "$(INFO) apparmor_parser not found"; exit 1; }; for f in $(DEFAULT_PROFILES) $(foreach p,$(SIMPLEX_PROFILES),$(if $(wildcard $(APPARMOR_DIR)/$(p)),$(p))); do src=$(APPARMOR_DIR)/$$f; if [ -f $$src ]; then [ ! -e "$(APPARMOR_DIR)/disable/$$f" ] || continue; echo "$(INFO) Loading $$src"; $(APPARMOR_PARSER) $(APPARMOR_FLAGS) $$src || exit 1; else echo "$(INFO) Missing profile $$src"; exit 1; fi; done
 
 check:
 	@command -v $(APPARMOR_PARSER) >/dev/null || { echo "$(INFO) apparmor_parser not found"; exit 1; }; tmp=$$(mktemp -d /tmp/apparmor-check.XXXXXX) && trap 'rm -rf $$tmp' EXIT INT TERM && $(INSTALL) -d $$tmp/abstractions $$tmp/local && { [ ! -f abstractions/tor ] || cp abstractions/tor $$tmp/abstractions/; } && for f in $(PROFILES); do $(INSTALL) -d $$(dirname $$tmp/$$f); $(INSTALL) -m 0644 $$f $$tmp/$$f; touch $$tmp/local/$$f; done && for f in $(PROFILES); do src=$$tmp/$$f; echo "$(INFO) Syntax check $$src"; $(APPARMOR_PARSER) $(APPARMOR_CHECK_FLAGS) -I $$tmp $$src || exit 1; done

@@ -89,6 +89,11 @@ Quick `Makefile` usage
 make install PREFIX=/usr DESTDIR=
 ```
 
+- Run `make install-simplex` to install the SMP, XFTP, SimpleX Chat relay,
+  Coturn and simplex-apache profiles and their local override stubs. This
+  target also accepts `DESTDIR` and `APPARMOR_DIR`. Existing copies from
+  earlier installations remain in place when you run `make install`.
+
 - Load installed profiles. This target installs first and runs
   `unload-profiles`; it requires root and `apparmor_parser`:
 
@@ -155,7 +160,7 @@ What `make install` does
   because Debian's Tor packaging uses that file. The other profiles are copied
   without diversion, so a distro package that ships the same name can be
   overwritten.
-- Copies the listed profiles into `$(APPARMOR_DIR)`.
+- Copies the eight default profiles into `$(APPARMOR_DIR)`.
 - Creates empty stub files in `$(APPARMOR_DIR)/local/` for each profile (if
   missing).
 - Installs `enforce-complain-toggle`, `merge-dupe-rules`, and
@@ -193,7 +198,8 @@ target stops at the first rejected profile.
 Notes
 - `make load` installs first, unloads the installed files, then invokes
   `apparmor_parser` with the configured flags. It requires root, errors if the
-  parser is not installed, and stops at the first missing or rejected profile.
+  parser is not installed, and stops at the first missing default profile or parser failure. Optional SimpleX profiles
+  are loaded when their installed files exist.
 - `make test` is a placeholder that prints `No automated tests defined`; it is
   not an AppArmor policy test suite. The agent validator has contract tests and
   a manual GitHub Actions validation workflow. `make check` is the policy syntax gate.
