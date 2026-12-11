@@ -63,9 +63,10 @@ define install_profiles
 @set -e; $(INSTALL) -d "$(APPARMOR_DIR)/local"; \
 for profile in $(1); do \
   if [ ! -f "$$profile" ]; then echo "$(INFO) Warning: profile $$profile not found, skipping"; continue; fi; \
+  echo "$(INFO) Installing profile $$profile -> $(APPARMOR_DIR)/$$profile"; \
   $(INSTALL) -m 0644 "$$profile" "$(APPARMOR_DIR)/$$profile"; \
   stub="$(APPARMOR_DIR)/local/$$profile"; \
-  if [ ! -e "$$stub" ]; then $(INSTALL) -m 0644 /dev/null "$$stub"; fi; \
+  if [ ! -e "$$stub" ]; then echo "$(INFO) Creating local override $$stub"; $(INSTALL) -m 0644 /dev/null "$$stub"; fi; \
 done
 endef
 
@@ -81,7 +82,9 @@ endif
 	@for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && for u in $(SYSTEMD_UNITS); do if [ -f $$u ]; then dest=$(SYSTEMD_UNIT_DIR)/$${u##*/}; echo "$(INFO) Installing systemd unit $$u -> $$dest"; $(INSTALL) -m 0644 $$u $$dest || exit 1; else echo "$(INFO) Warning: unit $$u not found, skipping"; fi; done && echo "$(INFO) Install complete"
 
 install-simplex:
+	@echo "$(INFO) Installing SimpleX profiles into $(APPARMOR_DIR)"
 	$(call install_profiles,$(SIMPLEX_PROFILES))
+	@echo "$(INFO) SimpleX install complete"
 
 install-scripts:
 	@$(INSTALL) -d $(BINDIR) && for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && echo "$(INFO) Scripts installed"
