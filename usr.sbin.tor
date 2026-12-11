@@ -52,6 +52,9 @@ profile tor /{usr/,}{,s}bin/tor flags=(enforce,attach_disconnected,mediate_delet
   # Configuration and plugins
   /etc/tor/** r,
 
+  # Read the temporary torrc during configuration validation.
+  owner /run/torrc-check.???????? r,
+
   # Local overrides
   include if exists <local/usr.sbin.tor>
 

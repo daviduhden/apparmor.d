@@ -21,7 +21,8 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
   service in a disposable sibling of its configuration directory before
   publishing the configuration by rename. Keep the published tree read-only.
 - SMP and XFTP enumerate the NUMA node directory. Keep this permission
-  directory-only.
+  directory-only. Tor configuration checks read an owner-matched temporary
+  file under /run with the torrc-check prefix and an eight-character suffix.
 - SimpleX Chat relay policy attaches to the dedicated
   `/usr/local/bin/simplex-chat-relay` binary and covers SQLite locks,
   temporary files and optional preview output. Coturn attaches to Debian's
