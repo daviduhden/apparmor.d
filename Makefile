@@ -50,6 +50,7 @@ APPARMOR_DIR_ABS := $(abspath $(APPARMOR_DIR))
 DIVERT_DIR_ABS := $(abspath $(DIVERT_DIR))
 DIVERT_DIR_SAFE := $(if $(APPARMOR_DIR_ABS),$(filter $(APPARMOR_DIR_ABS)/%,$(DIVERT_DIR_ABS)))
 DPKG_DIVERT ?= dpkg-divert
+DPKG_QUERY ?= dpkg-query
 
 .PHONY: all clean install install-simplex install-scripts help unload-profiles uninstall load check test
 
@@ -83,6 +84,11 @@ endif
 
 install-simplex:
 	@echo "$(INFO) Installing SimpleX profiles into $(APPARMOR_DIR)"
+	@if [ "$(DIVERT)" = yes ] && command -v "$(DPKG_DIVERT)" >/dev/null; then \
+	  for f in $(SIMPLEX_PROFILES); do \
+	    sh scripts/simplex-profile-diversion.sh add "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" || exit 1; \
+	  done; \
+	else echo "$(INFO) dpkg-divert disabled or unavailable; distro profiles not diverted"; fi
 	$(call install_profiles,$(SIMPLEX_PROFILES))
 	@echo "$(INFO) SimpleX install complete"
 
@@ -97,7 +103,12 @@ unload-profiles:
 
 uninstall:
 	@if cmp -s "$(APACHE_PATHS)" "$(APPARMOR_DIR)/$(APACHE_PATHS)"; then unlink "$(APPARMOR_DIR)/$(APACHE_PATHS)"; fi
-	@for s in $(SCRIPTS); do name=$$(basename $$s .pl); echo "$(INFO) Removing $(BINDIR)/$$name"; rm -f $(BINDIR)/$$name || true; done && for u in $(SYSTEMD_UNITS); do echo "$(INFO) Removing $(SYSTEMD_UNIT_DIR)/$${u##*/}"; rm -f $(SYSTEMD_UNIT_DIR)/$${u##*/} || true; done && for f in $(PROFILES); do echo "$(INFO) Removing $(APPARMOR_DIR)/$$f"; rm -f $(APPARMOR_DIR)/$$f || true; stub=$(APPARMOR_DIR)/local/$$f; if [ -f $$stub ] && [ ! -s $$stub ]; then echo "$(INFO) Removing empty local stub $$stub"; rm -f $$stub || true; elif [ -f $$stub ]; then echo "$(INFO) Preserving non-empty local override $$stub"; fi; done
+	@for s in $(SCRIPTS); do name=$$(basename $$s .pl); echo "$(INFO) Removing $(BINDIR)/$$name"; rm -f $(BINDIR)/$$name || true; done && for u in $(SYSTEMD_UNITS); do echo "$(INFO) Removing $(SYSTEMD_UNIT_DIR)/$${u##*/}"; rm -f $(SYSTEMD_UNIT_DIR)/$${u##*/} || true; done && for f in $(PROFILES); do \
+	  case " $(SIMPLEX_PROFILES) " in *" $$f "*) optional=yes ;; *) optional=no ;; esac; \
+	  if [ "$$optional" = yes ] && [ "$(DIVERT)" = yes ] && command -v "$(DPKG_DIVERT)" >/dev/null; then \
+	    sh scripts/simplex-profile-diversion.sh remove "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" || exit 1; \
+	  else echo "$(INFO) Removing $(APPARMOR_DIR)/$$f"; rm -f "$(APPARMOR_DIR)/$$f" || true; fi; \
+	  stub=$(APPARMOR_DIR)/local/$$f; if [ -f $$stub ] && [ ! -s $$stub ]; then echo "$(INFO) Removing empty local stub $$stub"; rm -f $$stub || true; elif [ -f $$stub ]; then echo "$(INFO) Preserving non-empty local override $$stub"; fi; done
 	@for f in $(ABSTRACTIONS); do echo "$(INFO) Removing $(ABSTRACTIONS_DIR)/$${f#abstractions/}"; rm -f $(ABSTRACTIONS_DIR)/$${f#abstractions/} || true; done && if [ "$(DIVERT)" = "yes" ] && command -v $(DPKG_DIVERT) >/dev/null 2>&1; then for f in $(DIVERT_FILES); do src=$(APPARMOR_DIR)/$$f; dst=$(DIVERT_DIR)/$$f; if [ -n "$$($(DPKG_DIVERT) --listpackage $$src 2>/dev/null)" ]; then if $(DPKG_DIVERT) --local --divert $$dst --rename --remove $$src 2>/dev/null; then echo "$(INFO) Removed diversion for $$src (restored from $$dst)"; else echo "$(INFO) Warning: could not remove diversion for $$src"; fi; fi; done; if [ -n "$(DIVERT_DIR_SAFE)" ]; then find $(DIVERT_DIR) -depth -type d -empty -delete 2>/dev/null || true; else echo "$(INFO) Warning: refusing to clean DIVERT_DIR outside APPARMOR_DIR"; fi; fi
 	@rmdir --ignore-fail-on-non-empty $(APPARMOR_DIR)/local $(ABSTRACTIONS_DIR) 2>/dev/null || true; echo "$(INFO) Uninstall complete"
 

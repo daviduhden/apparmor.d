@@ -156,8 +156,9 @@ on them:
   uses the installed files but still treats removal failures as warnings.
 - `make uninstall` preserves non-empty `local/<profile-file>` overrides, but
   it still masks diversion and removal failures.
-- Only `usr.bin.i2pd`, the distro-only `system_tor`, and `abstractions/tor` are
-  diverted. Other same-named distro files can be overwritten when diversion is
+- The default diversion list covers `usr.sbin.apache2`, `usr.bin.i2pd`,
+  `system_tor` and `abstractions/tor`. SimpleX checks package ownership of
+  each optional destination and restores matching local diversions on uninstall. Other same-named distro files can be overwritten when diversion is
   unavailable or disabled.
 - `enforce-complain-toggle.pl` writes its state file before switching profiles,
   so a partial `downgrade` leaves a snapshot that claims all were enforcing.

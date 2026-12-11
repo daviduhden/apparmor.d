@@ -91,7 +91,9 @@ make install PREFIX=/usr DESTDIR=
 
 - Run `make install-simplex` to install the SMP, XFTP, SimpleX Chat relay,
   Coturn and simplex-apache profiles and their local override stubs. This
-  target reports profile copies and new local stubs. The target also accepts `DESTDIR` and `APPARMOR_DIR`. Existing copies from
+  target reports profile copies and new local stubs. With diversions enabled,
+  it checks each destination with `dpkg-query` and diverts package-owned paths
+  before copying. Uninstall restores these diversions. The target also accepts `DESTDIR` and `APPARMOR_DIR`. Existing copies from
   earlier installations remain in place when you run `make install`.
 
 - Load installed profiles. This target installs first and runs

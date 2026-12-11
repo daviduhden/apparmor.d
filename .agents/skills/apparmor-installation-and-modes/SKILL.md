@@ -32,7 +32,7 @@ without explicit authorization.
 | `APPARMOR_FLAGS` | `-r -T -W` | Replace, skip cache read, write cache. |
 | `APPARMOR_CHECK_FLAGS` | `-Q -K --Werror` | Do not load, do not cache, warnings are errors. |
 | `DIVERT` | `yes`, or `no` when `DESTDIR` is non-empty | Enables `dpkg-divert`. |
-| `DIVERT_FILES` | `usr.bin.i2pd system_tor abstractions/tor` | Only these paths are diverted. `system_tor` is a distro file, not shipped here. |
+| `DIVERT_FILES` | `usr.sbin.apache2 usr.bin.i2pd system_tor abstractions/tor` | Default installation diversions. `system_tor` is a distro file, not shipped here. |
 | `DIVERT_DIR` | `$(APPARMOR_DIR)/distrib` | Storage for diverted files. Cleanup only runs when its normalized path is under `APPARMOR_DIR`. |
 | `DPKG_DIVERT` | `dpkg-divert` | Debian-only. |
 
@@ -70,6 +70,9 @@ skipping".
 Installs the five profiles in `SIMPLEX_PROFILES` and creates their missing
 local stubs. The default installation omits this group. Loading includes each
 optional profile whose installed file exists. Syntax checks cover both groups.
+With diversion enabled, check each optional destination against dpkg ownership.
+Reuse a local diversion only when its destination matches. Uninstall restores
+matching diversions and preserves package-owned optional profiles without one.
 
 ### `make load`
 
