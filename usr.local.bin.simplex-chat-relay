@@ -15,6 +15,9 @@ profile simplex-chat-relay /usr/local/bin/simplex-chat-relay flags=(attach_disco
   network inet stream,
   network inet6 stream,
 
+  # The runtime enumerates NUMA nodes at startup.
+  /sys/devices/system/node/ r,
+
   owner /var/opt/simplex-relay/ rw,
   owner /var/opt/simplex-relay/** rwk,
 
