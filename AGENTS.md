@@ -193,6 +193,10 @@ Review weekly Actions updates in `.github/dependabot.yml` against upstream
 release tags and keep each full SHA and version comment in sync.
 Keep the manual validation job within its 15-minute budget. Repeated
 dispatches at the same commit supersede earlier validation runs.
+Run `.github/workflows/shell-analysis.yml` manually after shell changes.
+Keep its file list aligned with the shipped scripts.
+Verify the ShellCheck archive checksum when updating the tool. Only the
+analysis job needs security event write access for SARIF uploads.
 
 ## GitHub Actions pin maintenance
 
