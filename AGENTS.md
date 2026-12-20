@@ -198,7 +198,9 @@ release tags and keep each full SHA and version comment in sync.
 Keep the manual validation job within its 15-minute budget. Repeated
 dispatches at the same commit supersede earlier validation runs.
 Run `.github/workflows/shell-analysis.yml` manually after shell changes.
-Keep its file list aligned with the shipped scripts.
+Keep its file list aligned with the shipped scripts, including both
+Makefile helpers for profile diversions and collector service rendering.
+Use `shellcheck -s sh scripts/*.sh` for the same shell dialect locally.
 Verify the ShellCheck archive checksum when updating the tool. Only the
 analysis job needs security event write access for SARIF uploads.
 

@@ -32,11 +32,11 @@ jobs:
           echo '28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  shellcheck.tar.xz' | sha256sum --check
           tar -xJf shellcheck.tar.xz shellcheck-v0.12.0/shellcheck
 
-      - name: Analyze the profile diversion script and generate SARIF
+      - name: Analyze installation helpers and generate SARIF
         shell: bash
         run: |
-          # The Makefile passes this script to sh without a shebang.
-          scripts=(scripts/simplex-profile-diversion.sh)
+          # The Makefile runs both helpers with sh.
+          scripts=(scripts/simplex-profile-diversion.sh scripts/render-collector-service.sh)
           printf 'Analyzing %s\n' "${scripts[@]}"
           status=0
           "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck" --shell=sh --format=json \
