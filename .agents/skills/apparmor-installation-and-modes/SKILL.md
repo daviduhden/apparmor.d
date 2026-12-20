@@ -93,14 +93,16 @@ loaded.
 - Removes the installed helper scripts and the collector service/timer unit files.
 - Does not disable an enabled timer or stop an active unit; handle unit state
   separately before uninstalling.
-- Removes every shipped profile and every **empty** `local/<profile-file>`
+- Removes installed profiles and every **empty** `local/<profile-file>`
   stub. Non-empty overrides are preserved.
-- Removes the abstraction.
-- If diversion is enabled and `dpkg-divert` exists, removes recorded
+- For protected profiles and the abstraction, preserve the current file
+  when the expected diversion is absent. Never unlink system_tor.
+- If diversion is enabled, require `dpkg-divert` before removing recorded
   diversions and restores the distro files.
 - Deletes empty directories under `DIVERT_DIR` with
   `find ... -type d -empty -delete`.
-- Prints "Uninstall complete" even when earlier commands failed.
+- Stop on diversion conflicts or restoration errors. Review the isolated
+  cases in `tests/diversions.sh` without invoking the live Makefile targets.
 - Does **not** unload profiles from the kernel.
 
 `DIVERT_DIR` is normalized and is only cleaned when it is under

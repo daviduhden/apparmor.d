@@ -1,4 +1,4 @@
-# Manage the package-owned destination of one optional profile.
+# Manage one default or optional AppArmor diversion.
 # Invoked by the Makefile with sh.
 set -eu
 action=$1
@@ -6,6 +6,15 @@ src=$2
 dst=$3
 divert=$4
 query=$5
+mode=${6:-optional}
+case "$mode" in
+  default|optional|distro-only) ;;
+  *) exit 2 ;;
+esac
+case "$action" in
+  add|remove) ;;
+  *) exit 2 ;;
+esac
 
 owner=$("$divert" --listpackage "$src")
 if [ -n "$owner" ]; then
@@ -16,11 +25,27 @@ if [ -n "$owner" ]; then
   fi
   if [ "$action" = remove ]; then
     echo "==> Restoring Debian profile $src from $dst"
-    rm -f -- "$src"
+    # system_tor has no replacement in this project.
+    if [ "$mode" != distro-only ]; then rm -f -- "$src"; fi
     "$divert" --local --divert "$dst" --rename --remove "$src"
   else
     echo "==> Diversion already present: $src -> $dst"
   fi
+  exit 0
+fi
+
+# Default paths always have a diversion after a successful install,
+# even when there was no original file. Without one we cannot claim
+# ownership, especially after an earlier uninstall restored the file.
+if [ "$mode" != optional ]; then
+  if [ "$action" = remove ]; then
+    echo "==> Preserving undiverted path $src"
+    exit 0
+  fi
+  mkdir -p -- "${dst%/*}"
+  rename=--no-rename
+  if [ -e "$src" ] || [ -L "$src" ]; then rename=--rename; fi
+  "$divert" --local --divert "$dst" "$rename" --add "$src"
   exit 0
 fi
 

@@ -63,7 +63,7 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
 2. **Never run a bare `make`** (the default target is `install`), and never run
    `make install`, `make load`, `make uninstall`, or `make unload-profiles` as a
    validation step. They write `/etc`, `/usr/local`, and kernel policy;
-   `uninstall` can mask failures, while `install` aborts on copy/diversion
+   `uninstall` and `install` abort on diversion
    errors.
 3. **Do not use `sudo`, `aa-*`, `apparmor_parser -r`, `dpkg-divert`, or writes
    under `/etc/apparmor.d`** unless the task is explicitly about installation
@@ -111,7 +111,7 @@ shared abstraction, a shared Perl agent knowledge validator, its contract tests,
 | Install | `make install` | Writes `/etc/apparmor.d`, may run `dpkg-divert`, writes helper scripts and systemd units, creates `local/` stubs. Root normally required. It does not enable or start systemd units. |
 | Optional SimpleX deployment | `make install-simplex` | Installs only SMP, XFTP, SimpleX Chat relay, Coturn and simplex-apache with their local stubs. Keep all five in syntax checks and include installed members when loading. |
 | Load | `make load` | Depends on `install` and `unload-profiles`; loads installed files with `-r -T -W` and stops at the first failure. Root required. |
-| Uninstall | `make uninstall` | Deletes shipped policy and empty `local/<profile-file>` stubs; preserves non-empty overrides; does not unload kernel policy; can mask failures. |
+| Uninstall | `make uninstall` | Deletes shipped policy and empty `local/<profile-file>` stubs; preserves non-empty overrides; does not unload kernel policy; reports diversion failures. |
 | Enforce/complain toggle | `enforce-complain-toggle.pl [--state-file PATH] [--dry-run] downgrade\|restore` | Installed as `enforce-complain-toggle`. Requires `aa-complain`/`aa-enforce` and root for real changes. |
 | Duplicate-rule merger | `merge-dupe-rules.pl [--policy-dir DIR] [--apply] [--backup-suffix SUFFIX] [--verbose]` | Dry-run by default. Installed as `merge-dupe-rules`. |
 | Agent/skill synchronization | `perl scripts/validate-agent-knowledge.pl --scope worktree` or `--scope range --base <base-ref> --head <head-ref>` | Shared contract 1.0.0; checks substantive updates, instruction structure, references, and configured extensions. |
@@ -158,7 +158,8 @@ on them:
 - `make load` runs `install` and `unload-profiles` first; `unload-profiles`
   uses the installed files but still treats removal failures as warnings.
 - `make uninstall` preserves non-empty `local/<profile-file>` overrides, but
-  it still masks diversion and removal failures.
+  it stops on conflicting diversions or restoration errors. Keep default
+  paths intact when their diversion has already been removed.
 - The default diversion list covers `usr.sbin.apache2`, `usr.bin.i2pd`,
   `system_tor` and `abstractions/tor`. SimpleX checks package ownership of
   each optional destination and restores matching local diversions on uninstall. Other same-named distro files can be overwritten when diversion is

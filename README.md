@@ -184,7 +184,11 @@ copy is preserved.
 `make uninstall` removes the repository files and the diversions (restoring
 distro files when diversion is active). It removes `local/<profile-file>` only
 when the file is empty, so non-empty site overrides are preserved; it still
-does not unload kernel policy and masks most failures. Diversions are skipped
+does not unload kernel policy. For default diverted paths, uninstall requires
+a matching local diversion before removing the installed file. A second
+uninstall preserves the restored original. Conflicts and restoration errors
+stop the operation. With `DIVERT=yes`, uninstall also requires `dpkg-divert`.
+For installations made without diversions, use `DIVERT=no`. Diversions are skipped
 when `DESTDIR` is set (packaging) unless `DIVERT=yes` is forced; set
 `DIVERT=no` to disable them explicitly.
 
