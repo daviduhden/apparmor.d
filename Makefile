@@ -71,34 +71,48 @@ for profile in $(1); do \
 done
 endef
 
+define divert_profiles
+@if [ "$(DIVERT)" = yes ] && command -v "$(DPKG_DIVERT)" >/dev/null; then \
+  for f in $(1); do \
+    sh scripts/simplex-profile-diversion.sh add "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" $(2) || exit 1; \
+  done; \
+else echo "$(INFO) dpkg-divert disabled or unavailable; distro profiles not diverted"; fi
+endef
+
+define install_default_profiles
+@for f in $(ABSTRACTIONS); do dest=$(ABSTRACTIONS_DIR)/$${f#abstractions/}; [ -f $$f ] && { echo "$(INFO) Installing abstraction $$f -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0644 $$f $$dest || exit 1; } || echo "$(INFO) Warning: abstraction $$f not found, skipping"; done
+@$(INSTALL) -d "$(APPARMOR_DIR)/apache2.d"
+@test -f "$(APPARMOR_DIR)/$(APACHE_PATHS)" || $(INSTALL) -m 0644 "$(APACHE_PATHS)" "$(APPARMOR_DIR)/$(APACHE_PATHS)"
+$(call install_profiles,$(DEFAULT_PROFILES))
+endef
+
+define install_helpers
+@$(INSTALL) -d $(BINDIR) && for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && echo "$(INFO) Scripts installed"
+endef
+
 install:
+	@sh scripts/render-collector-service.sh "$(BINDIR)" "$(DESTDIR)" >/dev/null
 	@$(INSTALL) -d "$(APPARMOR_DIR)" "$(ABSTRACTIONS_DIR)" "$(BINDIR)" "$(SYSTEMD_UNIT_DIR)" "$(APPARMOR_DIR)/local"
-	@if [ "$(DIVERT)" = yes ] && command -v "$(DPKG_DIVERT)" >/dev/null; then \
-	  for f in $(DIVERT_FILES); do \
-	    sh scripts/simplex-profile-diversion.sh add "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" default || exit 1; \
-	  done; \
-	else echo "$(INFO) dpkg-divert disabled or unavailable; distro profiles not diverted"; fi
-	@for f in $(ABSTRACTIONS); do dest=$(ABSTRACTIONS_DIR)/$${f#abstractions/}; [ -f $$f ] && { echo "$(INFO) Installing abstraction $$f -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0644 $$f $$dest || exit 1; } || echo "$(INFO) Warning: abstraction $$f not found, skipping"; done
-	@$(INSTALL) -d "$(APPARMOR_DIR)/apache2.d"
-	@test -f "$(APPARMOR_DIR)/$(APACHE_PATHS)" || $(INSTALL) -m 0644 "$(APACHE_PATHS)" "$(APPARMOR_DIR)/$(APACHE_PATHS)"
-	$(call install_profiles,$(DEFAULT_PROFILES))
+	$(call divert_profiles,$(DIVERT_FILES),default)
+	$(install_default_profiles)
 ifeq ($(strip $(DESTDIR)),)
 	@if [ ! -e "$(APPARMOR_DIR)/disable/usr.sbin.apache2" ]; then $(APPARMOR_PARSER) $(APPARMOR_FLAGS) "$(APPARMOR_DIR)/usr.sbin.apache2"; fi
 endif
-	@for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -d $$(dirname $$dest); $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && for u in $(SYSTEMD_UNITS); do if [ -f $$u ]; then dest=$(SYSTEMD_UNIT_DIR)/$${u##*/}; echo "$(INFO) Installing systemd unit $$u -> $$dest"; $(INSTALL) -m 0644 $$u $$dest || exit 1; else echo "$(INFO) Warning: unit $$u not found, skipping"; fi; done && echo "$(INFO) Install complete"
+	$(install_helpers)
+	@set -e; unit=$$(mktemp); trap 'rm -f "$$unit"' EXIT; \
+	sh scripts/render-collector-service.sh "$(BINDIR)" "$(DESTDIR)" >"$$unit"; \
+	$(INSTALL) -m 0644 "$$unit" "$(SYSTEMD_UNIT_DIR)/collect-apparmor-denials.service"; \
+	$(INSTALL) -m 0644 systemd/collect-apparmor-denials.timer "$(SYSTEMD_UNIT_DIR)/collect-apparmor-denials.timer"
+	@echo "$(INFO) Install complete"
 
 install-simplex:
 	@echo "$(INFO) Installing SimpleX profiles into $(APPARMOR_DIR)"
-	@if [ "$(DIVERT)" = yes ] && command -v "$(DPKG_DIVERT)" >/dev/null; then \
-	  for f in $(SIMPLEX_PROFILES); do \
-	    sh scripts/simplex-profile-diversion.sh add "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" || exit 1; \
-	  done; \
-	else echo "$(INFO) dpkg-divert disabled or unavailable; distro profiles not diverted"; fi
+	$(call divert_profiles,$(SIMPLEX_PROFILES),optional)
 	$(call install_profiles,$(SIMPLEX_PROFILES))
 	@echo "$(INFO) SimpleX install complete"
 
 install-scripts:
-	@$(INSTALL) -d $(BINDIR) && for s in $(SCRIPTS); do if [ -f $$s ]; then name=$$(basename $$s .pl); dest=$(BINDIR)/$$name; echo "$(INFO) Installing script $$s -> $$dest"; $(INSTALL) -m 0755 $$s $$dest || exit 1; else echo "$(INFO) Warning: script $$s not found, skipping"; fi; done && echo "$(INFO) Scripts installed"
+	$(install_helpers)
 
 help:
 	@printf "$(INFO) Usage: make [target] [VARIABLE=value]\n\nTargets:\n  all                Install abstractions, profiles and helper scripts\n  install            Install abstractions, profiles and helper scripts\n  install-simplex    Install the five SimpleX deployment profiles and local stubs\n  install-scripts    Install helper scripts only\n  load               Install and load profiles using $(APPARMOR_PARSER)\n  check              Syntax-check profiles (warnings treated as errors)\n  unload-profiles    Unload installed profiles by file\n  uninstall          Remove installed profiles, empty stubs, scripts and systemd units\n  clean              No-op clean target\n  test               Placeholder for tests\n  help               Show this help\n\nVariables:\n  PREFIX             Install prefix (default: $(PREFIX))\n  DESTDIR            Destination directory (default empty)\n  APPARMOR_PARSER    Path to apparmor_parser (default: $(APPARMOR_PARSER))\n  APPARMOR_FLAGS     Flags for loading profiles (default: '$(APPARMOR_FLAGS)')\n  APPARMOR_CHECK_FLAGS Flags for checking profiles (default: '$(APPARMOR_CHECK_FLAGS)')\n  BINDIR             Directory for helper scripts (default: $(BINDIR))\n  SYSTEMD_UNIT_DIR   Directory for systemd units (default: $(SYSTEMD_UNIT_DIR))\n  DIVERT             Redirect distro profiles with dpkg-divert (default: $(DIVERT))\n  DIVERT_DIR         Directory holding diverted distro files (default: $(DIVERT_DIR))\n"
@@ -106,29 +120,42 @@ help:
 unload-profiles:
 	@command -v $(APPARMOR_PARSER) >/dev/null || { echo "$(INFO) apparmor_parser not found"; exit 1; }; for f in $(PROFILES); do src=$(APPARMOR_DIR)/$$f; if [ -f $$src ]; then echo "$(INFO) Unloading $$src"; $(APPARMOR_PARSER) -R $$src >/dev/null 2>&1 || echo "$(INFO) Warning: could not unload $$src"; else echo "$(INFO) Skipping missing profile $$src"; fi; done
 
+# Check for package management support before removing even the helpers.
+define require_diversion_tool
+@if [ "$(DIVERT)" = yes ] && ! command -v "$(DPKG_DIVERT)" >/dev/null; then \
+  echo "$(INFO) Cannot verify diversions without $(DPKG_DIVERT)" >&2; exit 1; \
+fi
+endef
+
+define remove_helpers_and_apache_paths
+@if cmp -s "$(APACHE_PATHS)" "$(APPARMOR_DIR)/$(APACHE_PATHS)"; then unlink "$(APPARMOR_DIR)/$(APACHE_PATHS)"; fi
+@set -e; for s in $(SCRIPTS); do name=$$(basename "$$s" .pl); rm -f "$(BINDIR)/$$name"; done; \
+for u in $(SYSTEMD_UNITS); do rm -f "$(SYSTEMD_UNIT_DIR)/$${u##*/}"; done
+endef
+
+define remove_profiles
+@set -e; divert="$(DIVERT)"; \
+for f in $(PROFILES) $(ABSTRACTIONS) system_tor; do \
+  case " $(DIVERT_FILES) " in *" $$f "*) mode=default ;; *) mode=plain ;; esac; \
+  case " $(SIMPLEX_PROFILES) " in *" $$f "*) mode=optional ;; esac; \
+  if [ "$$f" = system_tor ]; then mode=distro-only; fi; \
+  if [ "$$divert" = yes ] && [ "$$mode" != plain ]; then \
+    sh scripts/simplex-profile-diversion.sh remove "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" "$$mode"; \
+  elif [ "$$mode" != distro-only ]; then rm -f "$(APPARMOR_DIR)/$$f"; fi; \
+  case " $(PROFILES) " in *" $$f "*) \
+    stub="$(APPARMOR_DIR)/local/$$f"; \
+    if [ -f "$$stub" ] && [ ! -s "$$stub" ]; then rm -f "$$stub"; fi ;; \
+  esac; \
+done; \
+if [ "$$divert" = yes ] && [ -n "$(DIVERT_DIR_SAFE)" ] && [ -d "$(DIVERT_DIR)" ]; then \
+  find "$(DIVERT_DIR)" -depth -type d -empty -delete; \
+fi
+endef
+
 uninstall:
-	@if [ "$(DIVERT)" = yes ] && ! command -v "$(DPKG_DIVERT)" >/dev/null; then \
-	  echo "$(INFO) Cannot verify diversions without $(DPKG_DIVERT)" >&2; exit 1; \
-	fi
-	@if cmp -s "$(APACHE_PATHS)" "$(APPARMOR_DIR)/$(APACHE_PATHS)"; then unlink "$(APPARMOR_DIR)/$(APACHE_PATHS)"; fi
-	@set -e; for s in $(SCRIPTS); do name=$$(basename "$$s" .pl); rm -f "$(BINDIR)/$$name"; done; \
-	for u in $(SYSTEMD_UNITS); do rm -f "$(SYSTEMD_UNIT_DIR)/$${u##*/}"; done
-	@set -e; divert="$(DIVERT)"; \
-	for f in $(PROFILES) $(ABSTRACTIONS) system_tor; do \
-	  case " $(DIVERT_FILES) " in *" $$f "*) mode=default ;; *) mode=plain ;; esac; \
-	  case " $(SIMPLEX_PROFILES) " in *" $$f "*) mode=optional ;; esac; \
-	  if [ "$$f" = system_tor ]; then mode=distro-only; fi; \
-	  if [ "$$divert" = yes ] && [ "$$mode" != plain ]; then \
-	    sh scripts/simplex-profile-diversion.sh remove "$(APPARMOR_DIR)/$$f" "$(DIVERT_DIR)/$$f" "$(DPKG_DIVERT)" "$(DPKG_QUERY)" "$$mode"; \
-	  elif [ "$$mode" != distro-only ]; then rm -f "$(APPARMOR_DIR)/$$f"; fi; \
-	  case " $(PROFILES) " in *" $$f "*) \
-	    stub="$(APPARMOR_DIR)/local/$$f"; \
-	    if [ -f "$$stub" ] && [ ! -s "$$stub" ]; then rm -f "$$stub"; fi ;; \
-	  esac; \
-	done; \
-	if [ "$$divert" = yes ] && [ -n "$(DIVERT_DIR_SAFE)" ] && [ -d "$(DIVERT_DIR)" ]; then \
-	  find "$(DIVERT_DIR)" -depth -type d -empty -delete; \
-	fi
+	$(require_diversion_tool)
+	$(remove_helpers_and_apache_paths)
+	$(remove_profiles)
 	@rmdir --ignore-fail-on-non-empty $(APPARMOR_DIR)/local $(ABSTRACTIONS_DIR) 2>/dev/null || true; echo "$(INFO) Uninstall complete"
 
 load: install unload-profiles

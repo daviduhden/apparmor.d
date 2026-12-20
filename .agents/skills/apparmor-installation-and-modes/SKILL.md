@@ -22,12 +22,12 @@ without explicit authorization.
 
 | Variable | Default | Behavior |
 | --- | --- | --- |
-| `PREFIX` | `/usr` | Only feeds `BINDIR`. |
+| `PREFIX` | `/usr` | Feeds `BINDIR` and `SYSTEMD_UNIT_DIR`. |
 | `DESTDIR` | empty | Prepended to `APPARMOR_DIR` and `BINDIR`. |
 | `INSTALL` | `install` | Resolved through `PATH`; not quoted. |
 | `APPARMOR_DIR` | `$(DESTDIR)/etc/apparmor.d` | Profile destination. |
 | `BINDIR` | `$(DESTDIR)$(PREFIX)/local/bin` | Default `/usr/local/bin`. `PREFIX=/usr/local` yields `/usr/local/local/bin`. |
-| `SYSTEMD_UNIT_DIR` | `$(DESTDIR)$(PREFIX)/lib/systemd/system` | Default `/usr/lib/systemd/system`; installation copies unit files but never activates them. |
+| `SYSTEMD_UNIT_DIR` | `$(DESTDIR)$(PREFIX)/lib/systemd/system` | Default `/usr/lib/systemd/system`; installation renders the service and copies the timer but never activates them. |
 | `APPARMOR_PARSER` | `apparmor_parser` | Bare command name, resolved through `PATH`. |
 | `APPARMOR_FLAGS` | `-r -T -W` | Replace, skip cache read, write cache. |
 | `APPARMOR_CHECK_FLAGS` | `-Q -K --Werror` | Do not load, do not cache, warnings are errors. |
@@ -59,10 +59,11 @@ without explicit authorization.
 7. Installs `collect-apparmor-denials.service` and
    `collect-apparmor-denials.timer` into `$(SYSTEMD_UNIT_DIR)` (default
    `/usr/lib/systemd/system`, mode `0644`). This does not run daemon-reload,
-   enable the timer, or start the service.
+   enable the timer, or start the service. Check the runtime path with
+   `tests/collector-path.sh` in isolation. Keep DESTDIR out of ExecStart.
 
 A live `install` loads the enabled Apache profile. Staging with `DESTDIR` skips loading. It aborts
-if a diversion or copy fails; a missing source file is reported as "not found,
+if a diversion or copy fails; a missing profile is reported as "not found,
 skipping".
 
 ### `make install-simplex`

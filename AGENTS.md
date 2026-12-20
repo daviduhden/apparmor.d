@@ -149,6 +149,9 @@ report any collision or suspicious change instead of overwriting it.
 
 ## Known traps in this tree
 
+The installed collector service is rendered by `scripts/render-collector-service.sh`.
+Review BINDIR both with and without a packaging root before changing the unit.
+
 These are observed in the current sources; document them, do not silently rely
 on them:
 

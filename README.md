@@ -127,7 +127,7 @@ make help
 Other targets exist but are not part of the normal workflow:
 `install-scripts` (helpers only; it does not install systemd units),
 `unload-profiles` (best effort, using the installed files), `clean` (no-op),
-and `test` (prints a placeholder; there are no automated tests).
+and `test` (prints a placeholder; see the individual scripts under tests/).
 
 Important variables
 - `PREFIX`: prefix for helper scripts (default: `/usr`). The scripts go to
@@ -138,6 +138,10 @@ Important variables
 - `APPARMOR_DIR`: profile destination (default: `$(DESTDIR)/etc/apparmor.d`).
   Profiles are not hard-wired to `/etc` when this variable changes.
 - `BINDIR`: helper script destination (default: `$(DESTDIR)$(PREFIX)/local/bin`).
+  The installed service uses the absolute helper path with `DESTDIR` removed.
+  Include the staging root in an explicit `BINDIR` when packaging. Use
+  letters, digits, dots, underscores, plus signs and hyphens in runtime
+  path components. Relative paths and systemd specifiers are rejected.
 - `SYSTEMD_UNIT_DIR`: systemd unit destination (default:
   `$(DESTDIR)$(PREFIX)/lib/systemd/system`).
 - `DIVERT`: use `dpkg-divert` to displace distro copies of the files listed in
@@ -179,7 +183,7 @@ copy is preserved.
   with `systemctl daemon-reload` and
   `systemctl enable --now collect-apparmor-denials.timer`.
 - Loads the enabled Apache profile on live installations. It aborts if a diversion or
-  a copy fails; a missing source file is reported as `not found, skipping`.
+  a copy fails; a missing profile is reported as `not found, skipping`.
 
 `make uninstall` removes the repository files and the diversions (restoring
 distro files when diversion is active). It removes `local/<profile-file>` only
